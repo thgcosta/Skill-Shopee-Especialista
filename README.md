@@ -42,6 +42,8 @@ skills/
   shopee-especialista/
     SKILL.md        ← a skill (frontmatter + conhecimento + ledger de pegadinhas)
     endpoints.md    ← índice completo dos 443 endpoints oficiais, por módulo
+    ads.md          ← Ads + busca orgânica + impulsão de vendas (ROAS, keywords, placements, playbook)
+    financeiro.md   ← conciliação de contas a receber (escrow → payout → carteira)
 ```
 
 ## O que está coberto
@@ -50,6 +52,8 @@ skills/
 - **Receita de documentação ao vivo:** 3 comandos `curl` que trazem a árvore de módulos, a spec completa de um endpoint (params, response sample, path, rate limit) e o payload real de cada webhook.
 - **29 módulos, 443 endpoints:** Product (58), Logistics (46), AMS/afiliados (36), GlobalProduct (34), Ads (25), Order (22), Payment (18), Returns, FBS/SBS, Livestream, e mais — além do `sellerchat` (chat), que funciona mas nem está no menu público.
 - **Webhooks (Live Push):** códigos do payload confirmados contra a doc oficial (3=pedido, 4=rastreio, 10=chat, 15=etiqueta).
+- **Ads + busca orgânica (`ads.md`):** ROAS alvo oficial, orçamento sugerido, palavras-chave com volume de busca (a ponte pago↔orgânico), placements search/discovery, métricas `direct` vs `broad`, Proteção ROAS, fatores de ranqueamento orgânico e um playbook de impulsão de vendas.
+- **Conciliação financeira (`financeiro.md`):** provar que o que caiu na carteira é exatamente o que a Shopee prometeu — as três camadas (escrow → payout → wallet) e a equação de fechamento com os ajustes.
 - **Ledger de pegadinhas:** as armadilhas que custam horas para descobrir.
 
 ## Licença

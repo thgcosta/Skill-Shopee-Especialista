@@ -3,12 +3,14 @@ name: shopee-especialista
 description: >
   Especialista na Shopee Open Platform API v2 para este ERP (gigacalc). Use SEMPRE
   que a tarefa envolver a Shopee: pedidos, escrow/taxas, produtos/anúncios, promoções,
-  Shopee Ads, chat (sellerchat), logística/etiquetas, NF-e, boost/impulsionar, webhooks
-  (live push), OAuth/tokens, retornos, FBS/SBS, AMS (afiliados), ou mascaramento de dados
-  do comprador. Traz: a RECEITA para puxar a doc OFICIAL de qualquer endpoint sob demanda,
-  o índice completo dos 443 endpoints (endpoints.md), a fórmula de assinatura, o mapa de
-  onde cada coisa vive no código, e o LEDGER DE PEGADINHAS já descobertas na marra.
-  Consulte antes de escrever qualquer chamada nova à Shopee.
+  Shopee Ads (ROAS, keywords, orçamento, GMS), busca orgânica e impulsão de vendas,
+  conciliação de contas a receber (o que a Shopee promete vs. o que cai na carteira:
+  escrow/payout/wallet), chat (sellerchat), logística/etiquetas, NF-e, boost/impulsionar,
+  webhooks (live push), OAuth/tokens, retornos, FBS/SBS, AMS (afiliados), ou mascaramento.
+  Traz: a RECEITA para puxar a doc OFICIAL de qualquer endpoint sob demanda, o índice dos
+  443 endpoints (endpoints.md), o guia de Ads+orgânico (ads.md), o de conciliação
+  financeira (financeiro.md), a fórmula de assinatura, o mapa do código e o LEDGER DE
+  PEGADINHAS já descobertas na marra. Consulte antes de qualquer chamada nova à Shopee.
 metadata:
   type: reference
 ---
@@ -18,10 +20,10 @@ metadata:
 Especialista na Shopee Open Platform API v2, foco **Brasil**. Preencha com os dados da sua loja: `shop_id`, `partner_id` do app, e o `purpose` do app (ex.: `orders`). Guarde a `partner_key` e os tokens fora do repositório (env/secret) — nunca no código versionado.
 
 **Duas fontes, nesta ordem de autoridade:**
-1. **O seu código de integração** — cada endpoint que você já chamou contra a API real e validou. Quando o código e um doc divergirem, **o código vence** (reflete o que a API BR de verdade respondeu).
+1. **Este código** — cada endpoint aqui foi chamado contra a API real e validado (às vezes ao vivo nesta sessão). Quando o código e um doc divergirem, **o código vence** (reflete o que a API BR de verdade respondeu).
 2. **A doc OFICIAL da Shopee** — acessível via a API interna do portal (ver §3). Use-a para o que o código ainda não cobriu: parâmetros exatos, response sample, rate limit, campos novos.
 
-> O SDK `congminh1254/shopee-sdk` é **de comunidade, não oficial** — temos acesso direto ao oficial (§3).
+> O SDK `congminh1254/shopee-sdk` é **de comunidade, não oficial** — ignore-o; temos acesso direto ao oficial.
 
 ---
 
@@ -80,7 +82,12 @@ curl -s -A "Mozilla/5.0" "https://open.shopee.com/opservice/api/v1/push/category
 curl -s -A "Mozilla/5.0" "https://open.shopee.com/opservice/api/v1/push/doc?push_api_id=1&version=2"
 ```
 
-No detalhe do endpoint: `path` e `url` (o endpoint real), `is_get_method` (0=POST, 1=GET), `params` (JSON string — decodifique), `response_sample`, `rate_limit`, `error_list`. **Índice completo pré-extraído em [`endpoints.md`](endpoints.md)** (mesma pasta) — 443 endpoints em 29 módulos, com `[✓ repo]` no que já usamos.
+No detalhe do endpoint: `path` e `url` (o endpoint real), `is_get_method` (0=POST, 1=GET), `params` (JSON string — decodifique), `response_sample`, `rate_limit`, `error_list`.
+
+**Arquivos de referência (mesma pasta):**
+- [`endpoints.md`](endpoints.md) — índice completo: 443 endpoints em 29 módulos, com `[✓ repo]` no que já usamos.
+- [`ads.md`](ads.md) — **especialista em Ads + busca orgânica + impulsão de vendas**: ROAS oficial (`get_product_recommended_roi_target`), orçamento sugerido, palavras-chave (`search_volume`/`quality_score` — a ponte pago↔orgânico), placements search/discovery, métricas `direct_` vs `broad_`, toggles (`auto_top_up`/`campaign_surge`), Proteção ROAS, fatores de ranqueamento orgânico e o playbook de vendas.
+- [`financeiro.md`](financeiro.md) — **especialista em conciliação de contas a receber**: provar que o que caiu na carteira == o que a Shopee prometeu. Três camadas (escrow → payout → wallet), a equação `payout_amount == Σ escrow + Σ ajustes`, e a receita do comando `shopee:conciliar`.
 
 ---
 
@@ -131,11 +138,19 @@ Quebram **silenciosamente** ou com erro genérico. Confie nesta lista antes de "
 - `get_message` devolve a mais recente primeiro; `content['text']` só em `message_type: text`.
 - `send_message` usa `to_id` = user_id do cliente (`from_id` da mensagem dele).
 
-### Shopee Ads
+### Shopee Ads → detalhe completo em [`ads.md`](ads.md)
 - **Janela ≤ 27 dias** (acima: "1 mês"). Datas em **America/Sao_Paulo** (UTC de madrugada vira data futura em SP → recusa).
 - **`get_product_campaign_daily_performance`: UMA campanha por chamada.** O lote não devolve `campaign_id` junto das métricas → casar por posição joga gasto no produto errado.
-- Atribuição do GMS/GMV Max **inclui impressão** ("participou", não "causou"). Liquidação do dia corrente atrasa horas.
+- **Métrica `direct_` vs `broad_`:** use `direct_roas` para a verdade (o próprio item comprado); `broad_` infla (qualquer item em 7 dias). Atribuição inclui **impressão** ("participou", não "causou").
+- **ROAS alvo:** `max(breakeven, get_product_recommended_roi_target.lower_bound)`. Alvo alto demais → pouca impressão → poucas reviews.
+- **`campaign_surge`/Impulsão Rápida derruba a Proteção ROAS para 70%** do alvo. `auto_top_up` = recarga automática (lojista desligou de propósito).
+- **Gasto de Ads sai da carteira de Ads (TOPUP), NÃO do payout de vendas** — não misturar na conciliação.
 - `create_auto_product_ads` está **deprecado** ("coming offline soon") — usar `create_manual_product_ads`.
+
+### Conciliação financeira → detalhe completo em [`financeiro.md`](financeiro.md)
+- **A verdade é o escrow no momento do payout, não o do dia da venda:** devolução parcial, disputa (DRC) e compensação de extravio mudam o `escrow_amount` depois. Sempre reconsultar.
+- **`get_payout_detail` fecha a conta:** `payout_amount == Σ escrow_list.escrow_amount + Σ offline_adjustment_list.adjustment_amount`. Diferença sem ajuste = alerta.
+- **Janela de payout ≤ 15 dias** (paginar acima disso).
 
 ---
 
