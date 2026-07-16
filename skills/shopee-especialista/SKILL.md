@@ -113,6 +113,7 @@ Quebram **silenciosamente** ou com erro genérico. Confie nesta lista antes de "
 - **`get_buyer_invoice_info` só existe VN/TH/PH — BR não expõe** dados por essa rota; use a janela de mascaramento.
 - **Frete do vendedor sai do escrow; `actual_shipping_fee` é do programa de frete da Shopee**, não do vendedor → `shipping_cost = 0`.
 - **Status só ANDA PARA FRENTE** (`STATUS_RANK`): push atrasado de `READY_TO_SHIP` não desfaz "Separação"/"Impresso". Cancelamento é exceção. `TO_CONFIRM_RECEIVE`/`COMPLETED` → `delivered`.
+- **`get_order_list` filtra por data de CRIAÇÃO — não serve de rede de segurança para mudança de status.** A entrega acontece 5–7 dias DEPOIS da compra; uma janela de "criados nos últimos 3 dias" nunca reencontra o pedido que foi entregue hoje mas foi comprado semana passada. A rede de segurança precisa listar os pedidos **em aberto do NOSSO banco** (status não terminal) e reconsultá-los por `order_sn`, sem olhar idade — ver `ShopeeImportOrders::syncOpenOrders()`. Sem isso, um push perdido prende o pedido para sempre.
 
 ### Produtos / anúncios
 - **Enum de status é `UNLIST`, não `UNLISTED`** (`UNLISTED` → `error_param_item_status`).
@@ -165,6 +166,14 @@ O `code` do **payload** (campo `push_code` na doc) ≠ `push_api_id` (id interno
 | 4 | `order_trackingno_push` | grava tracking + `PrepareShopeeShipment` |
 | 10 | `webchat_push` | `RespondShopeeChat` (IA responde/rascunha) |
 | 15 | `shipping_document_status_push` | `PrepareShopeeShipment` (baixa etiqueta) |
+| **30** | **`package_fulfillment_status_push`** | **`ImportShopeeOrder` — é AQUI que a ENTREGA chega** |
+| 5 | `shopee_updates` | só ruído de marketing da Shopee (ignorar) |
+
+> ⚠️ **A ENTREGA NÃO VEM NO `code 3`.** Ela chega no **`code 30`** (`package_fulfillment_status_push`), com
+> `data.fulfillment_status = LOGISTICS_DELIVERY_DONE` + `data.ordersn` + `data.package_number`. A Shopee **não**
+> empurra `order_status_push` nessa transição, mesmo o status do pedido virando `TO_CONFIRM_RECEIVE`.
+> Custou um pedido preso em "Enviado" por dias. Outros valores de `fulfillment_status`: `LOGISTICS_REQUEST_CREATED`,
+> `LOGISTICS_PICKUP_DONE`, etc. — o job re-consulta o pedido e o `STATUS_MAP` resolve o resto.
 
 - Push é assinado com a **"Live Push Partner Key"** (≠ partner_key da API!). Tenta text E hex2bin dela, depois a partner_key.
 - `data.ordersn`/`order_sn` para pedidos; `data.content.conversation_id` para chat.
